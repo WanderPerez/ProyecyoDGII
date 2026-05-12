@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard DGII | Banco Aurora Analytics</title>
+    
+    <!-- Librería Chart.js desde CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Iconos FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <!-- Nuestros archivos CSS y JS -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+    <!-- HEADER -->
+    <header>
+        <div class="header-content">
+            <div class="logo">
+                <i class="fas fa-chart-line"></i>
+                BANCO AURORA <span class="dgii-badge">DGII DATA</span>
+            </div>
+            <div class="data-source-badge">
+                <i class="fas fa-database"></i>
+                <span>Fuente: datos.gob.do</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- DASHBOARD PRINCIPAL -->
+    <div class="dashboard">
+        
+        <!-- PANEL IZQUIERDO: FORMULARIO DE CONTROL -->
+        <aside class="control-panel">
+            <h3><i class="fas fa-sliders-h"></i> Configurar Visualización</h3>
+            
+            <form id="dgiiForm">
+                <div class="form-section">
+                    <label><i class="fas fa-database"></i> Dataset DGII</label>
+                    <select id="dataset">
+                        <option value="recaudacion">📊 Recaudación Efectiva (2017-2026)</option>
+                        <option value="vehicular">🚗 Parque Vehicular (2007-2025)</option>
+                        <option value="isr-salarios">💰 Retenciones ISR Salarios</option>
+                        <option value="gastos-educativos">🎓 Gastos Educativos</option>
+                    </select>
+                </div>
+
+                <div class="form-section">
+                    <label><i class="fas fa-chart-bar"></i> Tipo de Gráfico</label>
+                    <select id="chartType">
+                        <option value="bar">Barras Verticales</option>
+                        <option value="line">Línea Temporal</option>
+                        <option value="doughnut">Gráfico Circular</option>
+                        <option value="radar">Radar Comparativo</option>
+                    </select>
+                </div>
+
+                <div class="form-section">
+                    <label><i class="fas fa-calendar-alt"></i> Período</label>
+                    <select id="periodo">
+                        <option value="anual">Anual</option>
+                        <option value="trimestral">Trimestral</option>
+                        <option value="mensual">Mensual (último año)</option>
+                    </select>
+                </div>
+
+                <div class="form-section">
+                    <label><i class="fas fa-filter"></i> Filtro por Impuesto</label>
+                    <select id="impuesto">
+                        <option value="todos">Todos los Impuestos</option>
+                        <option value="itbis">ITBIS</option>
+                        <option value="isr">ISR</option>
+                        <option value="selectivo">Impuesto Selectivo</option>
+                    </select>
+                </div>
+
+                <button type="button" class="btn-primary" onclick="cargarDatosDGII()">
+                    <i class="fas fa-sync-alt"></i> Cargar Datos DGII
+                </button>
+                
+                <button type="button" class="btn-secondary" onclick="exportarCSV()">
+                    <i class="fas fa-download"></i> Exportar a CSV
+                </button>
+            </form>
+
+            <!-- Vista Previa de Data -->
+            <div class="data-preview-container">
+                <label><i class="fas fa-code"></i> Vista Previa de Data</label>
+                <div class="data-preview" id="dataPreview">
+                    <pre>Cargando datos DGII...</pre>
+                </div>
+            </div>
+        </aside>
+
+        <!-- PANEL DERECHO: GRÁFICOS -->
+        <main class="charts-panel">
+            
+            <!-- Indicador de Carga -->
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Consultando datos de la DGII...</p>
+            </div>
+
+            <!-- Tarjetas KPI -->
+            <div class="kpi-grid" id="kpiContainer">
+                <div class="kpi-card">
+                    <h4>Recaudación Total</h4>
+                    <div class="value" id="kpi-total">RD$ 0</div>
+                    <div class="change positive">+12.3% vs año anterior</div>
+                </div>
+                <div class="kpi-card">
+                    <h4>Contribuyentes Activos</h4>
+                    <div class="value" id="kpi-contribuyentes">0</div>
+                    <div class="change positive">+5.8% vs año anterior</div>
+                </div>
+                <div class="kpi-card">
+                    <h4>ITBIS Recaudado</h4>
+                    <div class="value" id="kpi-itbis">RD$ 0</div>
+                    <div class="change positive">+18.2% vs año anterior</div>
+                </div>
+                <div class="kpi-card">
+                    <h4>ISR Salarios</h4>
+                    <div class="value" id="kpi-isr">RD$ 0</div>
+                    <div class="change negative">-2.1% vs año anterior</div>
+                </div>
+            </div>
+
+            <!-- Gráfico Principal -->
+            <div class="chart-card">
+                <h3><i class="fas fa-chart-area"></i> <span id="chartTitle">Recaudación Efectiva DGII</span></h3>
+                <div class="chart-wrapper">
+                    <canvas id="mainChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Gráfico Secundario -->
+            <div class="chart-card">
+                <h3><i class="fas fa-chart-pie"></i> Distribución por Tipo de Impuesto</h3>
+                <div class="chart-wrapper">
+                    <canvas id="secondaryChart"></canvas>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- FOOTER -->
+    <footer>
+        <p>
+            <i class="fas fa-info-circle"></i> 
+            Datos simulados basados en estructura oficial de la DGII. 
+            Para datos reales, visite <a href="https://datos.gob.do" target="_blank">datos.gob.do</a>
+            <br>
+            &copy; 2024 Banco Aurora Analytics | Proyecto Universitario
+        </p>
+    </footer>
+
+    <!-- NUESTROS ARCHIVOS JAVASCRIPT -->
+    <script src="data.js"></script>
+    <script src="charts.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
